@@ -3,10 +3,12 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.routes.editions import router as editions_router
+from src.schemas.requests import EditionIngest, Import, ReviewRequest, RunRequest
+from src.services import audit, datasets, editions, exports, reviews, runs
 
 router = APIRouter(dependencies=[Depends(current_account)])
+router.include_router(editions_router)
 
 
 @router.get("/profile")
