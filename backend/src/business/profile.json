@@ -1,0 +1,43 @@
+{
+  "title": "墨跷印坊·压印踏板节奏复核",
+  "subtitle": "按纸张工况拟合踏板间隔的连续概率密度，查找需台架复核的过短或过长节拍。",
+  "team": "墨跷印坊小批活字组，4 人，为课程制备凸版练习纸，由踏板动作推动压印。",
+  "workflow": "压印员对照秒表在纸面记录每次踩踏。师傅按统一秒数筛出可疑节拍后，拆开连杆观察磨损。",
+  "pain_points": ["换厚纸会改变正常节拍分布，所有纸种用同一秒数容易误判。", "间隔实际右偏，均值加减相同秒数不能保持两侧稀有度一致。", "靠师傅选出的基准缺少独立复查窗口，容易高估密度边界的可靠性。"],
+  "upstream": "计时器输出各压机、纸厚档及两次踩踏间的秒数，登记安稳基准、独立复验与待查记录。",
+  "downstream": "台架师傅获得短拍和长拍的复测队列，分别检查回程与踏板阻力，复测后交还排产。",
+  "labels": {"datasets": "踩踏记录", "runs": "节拍密度拟合", "results": "过短与过长清单", "handoff": "压机复核交接", "input": "压机纸厚工况", "action": "台架复核单"},
+  "algorithm": "按工况固定零下界的 Gamma 极大似然密度拟合",
+  "method": "每个压机与纸厚档组合独立在至少 30 条基准间隔上估计 Gamma 形状 a 和尺度 θ，位置固定为 0。用至少 12 条独立复验数据计算 KS 距离及所选尾界外占比。尾概率 α 对应 PPF(α) 与 PPF(1−α)，待查间隔的累计概率和生存概率分别用于短拍与长拍判定。使用 PDF 输出单位秒的概率密度。",
+  "seed_name": "墨跷_活字踏板计时_2026-11-25.csv",
+  "scenario": ["07:55 导入墨跷_活字踏板计时_2026-11-25.csv。", "08:00 每个工况检查 64 条基准、24 条独立复验和 4 条待查间隔。", "08:05 在两种纸厚档分别拟合 Gamma 分布，设置单侧尾概率 0.05。", "08:10 查验留出 KS 距离以及区间外占比。", "08:15 MQ-A-P01 的 0.48 秒提示回程复核，MQ-A-P03 的 6.4 秒提示阻力复核。", "08:20 打开每台压机的复核计划并签发当班处理样本。", "08:35 师傅将脚踏复测结果交给活字排产员。"],
+  "columns": [
+    {"key": "sample_id", "label": "踩踏记录号", "type": "text"},
+    {"key": "press", "label": "压机编号", "type": "text"},
+    {"key": "stock", "label": "纸厚档", "type": "text", "choices": ["120g", "260g"]},
+    {"key": "split", "label": "试验分组", "type": "text", "choices": ["基准", "复验", "待查"]},
+    {"key": "interval_s", "label": "脚踏间隔（秒）", "type": "number", "min": 0.05, "max": 60}
+  ],
+  "parameter": {"key": "tail_alpha", "label": "单侧尾概率", "default": 0.05, "min": 0.01, "max": 0.2, "step": 0.01, "description": "单侧尾概率越小，只复核在各自工况中越少见的间隔。"},
+  "result_columns": [
+    {"key": "sample_id", "label": "计时编号"},
+    {"key": "press", "label": "压机"},
+    {"key": "stock", "label": "纸厚档"},
+    {"key": "interval_s", "label": "实测间隔（秒）"},
+    {"key": "low_s", "label": "短拍界（秒）"},
+    {"key": "high_s", "label": "长拍界（秒）"},
+    {"key": "density_per_s", "label": "概率密度 1/s"},
+    {"key": "tail_probability", "label": "较小侧尾概率"},
+    {"key": "decision", "label": "台架复核动作"}
+  ],
+  "chart": {"key": "density_per_s", "label": "各待查节拍在自身工况中的概率密度"},
+  "verification": {
+    "path": "/api/domain/bench-checks/{run_id}",
+    "assertions": [
+      {"sample_id": "MQ-A-P01", "key": "decision", "value": "复核回程过短"},
+      {"sample_id": "MQ-A-P02", "key": "decision", "value": "常规留档"},
+      {"sample_id": "MQ-A-P03", "key": "decision", "value": "复核阻力过大"},
+      {"sample_id": "MQ-A-P01", "key": "tail_probability", "max": 0.05}
+    ]
+  }
+}
